@@ -5,3 +5,4 @@ __pycache__/
 *.db
 boe_vistos.json
 subastas_interesantes.csv
+CLAUDE.md
