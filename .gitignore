@@ -1,0 +1,7 @@
+.env
+__pycache__/
+*.pid
+*.log
+*.db
+boe_vistos.json
+subastas_interesantes.csv
