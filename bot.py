@@ -54,7 +54,7 @@ GUARDAR_CADA    = 100   # guarda progreso cada N IDs para no perderlo si se cae
 
 # ── Riesgos ───────────────────────────────────────────────────────────────────
 HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
-claude  = anthropic.Anthropic(api_key=ANTHROPIC_API_KEY)
+llm     = anthropic.Anthropic(api_key=ANTHROPIC_API_KEY)
 
 
 # ── Persistencia ──────────────────────────────────────────────────────────────
@@ -302,8 +302,8 @@ def es_tipo_interes(detalle):
     return any(p in texto for p in PALABRAS_INTERES)
 
 
-# ── Claude ────────────────────────────────────────────────────────────────────
-def analizar_con_claude(subasta, detalle):
+# ── LLM ────────────────────────────────────────────────────────────────────
+def analizar_con_llm(subasta, detalle):
     dep  = detalle.get("deposito")
     tas  = detalle.get("tasacion")
     dias = detalle.get("dias_restantes")
@@ -318,7 +318,7 @@ def analizar_con_claude(subasta, detalle):
     pos_str   = ", ".join(detalle.get("positivos",     [])) or "ninguno"
 
     try:
-        msg = claude.messages.create(
+        msg = llm.messages.create(
             model="claude-haiku-4-5-20251001",
             max_tokens=400,
             messages=[{"role": "user", "content": f"""Analiza esta subasta judicial española para un inversor principiante que busca comprar para alquilar en Barcelona/Garraf. Depósito máximo disponible: 1000€.
@@ -347,7 +347,7 @@ Responde SOLO en este formato:
         )
         return msg.content[0].text
     except Exception as e:
-        return f"Error Claude: {e}"
+        return f"Error LLM: {e}"
 
 
 # ── Búsqueda principal ────────────────────────────────────────────────────────
@@ -429,7 +429,7 @@ def ejecutar_busqueda():
 
         # ── Filtro tipo (permisivo: solo si hay datos de tipo) ───────────
         tipo_ok = es_tipo_interes(detalle)
-        # Si no hay datos de tipo, dejamos pasar (Claude decidirá)
+        # Si no hay datos de tipo, dejamos pasar (el LLM decidirá)
         if detalle.get("tipo_bien") and not tipo_ok:
             c_zona_tipo += 1
             time.sleep(0.3)
@@ -454,7 +454,7 @@ def ejecutar_busqueda():
         if detalle.get("riesgos_alto"):
             print(f"      🚨 {', '.join(detalle['riesgos_alto'])}")
 
-        analisis = analizar_con_claude(subasta, detalle)
+        analisis = analizar_con_llm(subasta, detalle)
 
         # Badge urgencia
         if dias is not None:

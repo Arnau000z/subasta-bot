@@ -1,63 +1,50 @@
 # Subasta Bot
 
-Telegram bot that monitors the Spanish Official Gazette (BOE) for residential real estate auctions in the Barcelona area — and uses Claude AI to evaluate whether each one is worth attending.
+A Telegram bot that reads the Spanish official auction portal so I don't have to, and tells me which Barcelona flats are worth a look.
 
-## Motivation
+Judicial auctions in Spain are all public on `subastas.boe.es`, but the portal is a wall of listings: shops, land, industrial units and homes from the whole country, mixed together. I only care about residential places near Barcelona with a small entry deposit. This bot does the filtering and then asks an LLM for a quick opinion on each one that's left.
 
-Judicial auctions in Spain are publicly listed on `subastas.boe.es` but the portal is overwhelming: hundreds of listings mixing commercial premises, land, industrial units, and residential properties across the whole country. This bot filters down to only the residential properties near Barcelona with a deposit under €1,000, and then asks Claude to rate each one.
+## What it does
 
-## Features
+- Scrapes the portal with requests and BeautifulSoup
+- Keeps only Barcelona city and nearby areas (Badalona, Hospitalet, Baix Llobregat, Garraf, Maresme, Vallès)
+- Keeps only flats, houses and garages, dropping commercial premises, land and industrial units
+- Keeps only auctions with an entry deposit of EUR 1,000 or less
+- Asks an LLM to rate each one and explain the opportunity, then sends it as a Telegram alert
+- Remembers which auctions it has already sent, and exports the interesting ones to a CSV
 
-- Automated scraping of `subastas.boe.es` (BeautifulSoup)
-- **Geographic filter**: Barcelona city + Badalona, Hospitalet, Baix Llobregat, Garraf, Maresme, Vallès
-- **Property type filter**: flats, houses, garages — excludes commercial premises, land, industrial
-- **Economic filter**: entry deposit ≤ €1,000
-- **Claude AI analysis**: rates each filtered auction and explains the opportunity
-- Telegram alerts with auction details and Claude's assessment
-- Deduplication: tracks already-seen auction IDs to avoid repeat alerts
-- CSV export of all interesting auctions found
-
-## Stack
-
-| Layer | Technology |
-|---|---|
-| Bot | Python + Telegram Bot API |
-| Scraping | requests + BeautifulSoup4 |
-| AI analysis | Anthropic Claude Haiku |
-| Scheduling | `schedule` library |
-| Storage | JSON (seen IDs) + CSV (history) |
-| Runtime | Linux VPS, nohup background process |
-
-## How it works
+## The pipeline
 
 ```
-subastas.boe.es
-    ↓ scrape auctions by ID range
-    ↓ geographic filter (Barcelona area)
-    ↓ property type filter (residential only)
-    ↓ deposit filter (≤ €1,000)
-    ↓ Claude AI rates the auction
-    ↓ Telegram alert if interesting
+subastas.boe.es  ->  scrape by auction ID range
+                 ->  area filter
+                 ->  property type filter
+                 ->  deposit filter
+                 ->  LLM rating
+                 ->  Telegram alert
 ```
 
-## Setup
+The cheap filters run first, so the LLM only sees a handful of auctions instead of hundreds.
+
+## Run it
 
 ```bash
 pip3 install requests beautifulsoup4 anthropic schedule
-cp .env.example .env
-# Fill in your credentials in .env
+cp .env.example .env     # ANTHROPIC_API_KEY, TELEGRAM_TOKEN, TELEGRAM_CHAT_IDS
 bash start.sh
 tail -f bot.log
 ```
 
-**Required environment variables** (see `.env.example`):
-```
-ANTHROPIC_API_KEY=sk-ant-...
-TELEGRAM_TOKEN=...
-TELEGRAM_CHAT_IDS=your_telegram_id
-```
+It runs on a schedule as a background process on a Linux VPS. Seen IDs live in a JSON file and the history in a CSV.
 
-## Status
+## Built with
 
-> **Work in progress.** Running live, monitoring BOE daily.
-> Planned improvements: configurable zones via Telegram commands, price/m² estimation, direct links to cadastral records.
+Python, BeautifulSoup, Telegram Bot API, an LLM for the ratings.
+
+## What I'd do next
+
+- Choose the zones from Telegram instead of editing the code
+- Estimate price per square metre
+- Link straight to the cadastral record
+
+© 2026 Arnau Mas
